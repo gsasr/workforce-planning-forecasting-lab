@@ -16,13 +16,10 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v5
-      - name: Stage source from browser upload
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('source-release.zip') != ''
-        run: unzip -q source-release.zip
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
@@ -39,13 +36,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
-      - name: Commit validated source
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('source-release.zip') != ''
-        run: |
-          git rm source-release.zip
-          git add --all
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import validated forecasting lab source"
-          git push origin HEAD:main
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
