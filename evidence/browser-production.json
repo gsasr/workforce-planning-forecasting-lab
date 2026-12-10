@@ -1,0 +1,63 @@
+{
+  "browser": "159.0.8154.6",
+  "base": "https://gsasr.github.io/workforce-planning-forecasting-lab/",
+  "report": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1024
+      },
+      "parity": {
+        "max": 7.639755494892597e-11,
+        "count": 288
+      },
+      "perf": {
+        "loadMs": 2984,
+        "domMs": 2983,
+        "bytes": 81074
+      },
+      "violations": [],
+      "localRequestsOnly": true,
+      "eightCases": true
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "parity": {
+        "max": 7.639755494892597e-11,
+        "count": 288
+      },
+      "perf": {
+        "loadMs": 415,
+        "domMs": 415,
+        "bytes": 81074
+      },
+      "violations": [],
+      "localRequestsOnly": true,
+      "eightCases": true
+    },
+    {
+      "name": "small",
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "parity": {
+        "max": 7.639755494892597e-11,
+        "count": 288
+      },
+      "perf": {
+        "loadMs": 306,
+        "domMs": 306,
+        "bytes": 81074
+      },
+      "violations": [],
+      "localRequestsOnly": true,
+      "eightCases": true
+    }
+  ]
+}
