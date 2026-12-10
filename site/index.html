@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Laboratório executivo de previsão mensal de demanda, capacidade operacional e custos de pessoal.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Workforce Planning &amp; Forecasting Lab | Gabriel Santa Rosa</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header>
+  <div class="shell header-line">
+    <a class="brand" href="https://gsasr.github.io/">Gabriel Santa Rosa</a>
+    <span>Applied AI Portfolio</span>
+    <a class="external" href="https://github.com/gsasr/workforce-planning-forecasting-lab">Código-fonte ↗</a>
+  </div>
+</header>
+<main class="shell" id="main">
+  <div class="hero">
+    <div><p class="eyebrow">Planejamento estratégico de força de trabalho</p>
+    <h1>Workforce Planning<br>&amp; Forecasting Lab</h1>
+    <p>Preveja a demanda. Dimensione capacidade e custo de pessoal mês a mês na operação fictícia Aranduva Serviços.</p></div>
+    <aside><span>ARANDUVA SERVIÇOS</span><strong>4 unidades</strong><span>84 meses sintéticos · 2019–2025</span></aside>
+  </div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#executivo">Visão executiva</a><a href="#forecasting">Forecasting</a><a href="#capacidade">Capacidade</a><a href="#cenarios">Cenários</a><a href="#tecnica">Transparência</a>
+  </nav>
+  <p role="status" id="status">Carregando o modelo…</p>
+  <noscript>Ative JavaScript para executar os modelos e calcular os cenários no navegador.</noscript>
+  <div id="dashboard" hidden>
+    <section id="executivo" aria-labelledby="exec-title">
+      <div class="section-head"><div><span class="eyebrow">Plano mensal</span><h2 id="exec-title">Visão executiva</h2></div>
+      <div class="filters">
+        <label>Unidade<select id="unit"></select></label>
+        <label>Horizonte<select id="horizon"><option value="1">1 mês</option><option value="3">3 meses</option><option value="6" selected>6 meses</option><option value="12">12 meses</option></select></label>
+      </div></div>
+      <p id="overview-period" class="caption"></p>
+      <div id="cards" class="cards"></div>
+      <p id="risk" class="notice"></p>
+    </section>
+    <section id="forecasting" aria-labelledby="forecast-title" class="panel">
+      <div class="section-head"><div><span class="eyebrow">Volumes operacionais</span><h2 id="forecast-title">Histórico e previsão</h2></div>
+      <div class="filters">
+        <label>Modelo exibido<select id="model"></select></label>
+        <label>Intervalo<select id="coverage"><option value="i80">Nominal 80%</option><option value="i95">Nominal 95%</option></select></label>
+      </div></div>
+      <p id="forecast-info" class="caption"></p>
+      <div id="plot"></div>
+      <details><summary>Dados do gráfico e comparação de modelos</summary><div id="forecast-table" class="table-wrap"></div></details>
+    </section>
+    <section id="capacidade" aria-labelledby="capacity-title" class="panel">
+      <h2 id="capacity-title">Planejamento de capacidade</h2>
+      <p>O saldo é a diferença entre horas produtivas disponíveis e requeridas. Os custos projetam a capacidade requerida em FTE equivalentes.</p>
+      <div id="assumptions" class="table-wrap"></div>
+      <div id="capacity-table" class="table-wrap"></div>
+    </section>
+    <section id="cenarios" aria-labelledby="scenario-title" class="panel">
+      <div class="section-head"><div><span class="eyebrow">Simulação condicional</span><h2 id="scenario-title">Cenários executivos</h2></div><button id="reset" type="button">Restaurar cenário base</button></div>
+      <label>Caso demonstrável<select id="case"></select></label>
+      <div id="case-text" class="case"></div>
+      <div id="scenario-controls" class="controls"></div>
+      <p class="caption">Os intervalos variam apenas com a demanda prevista, mantendo as premissas escolhidas fixas.</p>
+    </section>
+    <section id="tecnica" aria-labelledby="tech-title" class="panel">
+      <span class="eyebrow">Evidências do experimento</span><h2 id="tech-title">Transparência e monitoramento</h2>
+      <p id="selection"></p>
+      <p id="explain"></p>
+      <div class="filters"><label>Horizonte avaliado<select id="evaluation"><option value="0">Consolidado</option><option value="1">1 mês</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></label></div>
+      <h3>Desempenho no teste cronológico</h3><div id="metrics" class="table-wrap"></div>
+      <h3>Intervalos no teste cronológico</h3><div id="intervals" class="table-wrap"></div>
+      <h3>Monitoramento sob estresse</h3><div id="drift" class="table-wrap"></div>
+      <p>As comparações por unidade usam os mesmos cortes temporais. A cobertura é empírica e pode cair sob mudança de regime. Fatores estatísticos e premissas de cenário não implicam causalidade.</p>
+      <ul class="links">
+        <li><a href="https://github.com/gsasr/workforce-planning-forecasting-lab/blob/main/docs/dados.md">Data card</a></li>
+        <li><a href="https://github.com/gsasr/workforce-planning-forecasting-lab/blob/main/docs/modelo.md">Model card</a></li>
+        <li><a href="https://github.com/gsasr/workforce-planning-forecasting-lab/blob/main/docs/validacao.md">Validação e limitações</a></li>
+        <li><a href="lab.json">Artefato versionado</a></li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer><div class="shell">Gabriel Santa Rosa · Projeto autoral · Dados sintéticos e planejamento agregado</div></footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "workforce-planning-forecasting-lab",
+  "private": true,
+  "scripts": {"test": "node --test tests/engine.test.mjs", "test:browser": "node tests/browser.mjs"},
+  "devDependencies": {"axe-core": "4.14.1", "playwright": "1.65.2"}
+}
