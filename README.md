@@ -14,7 +14,7 @@ O naive sazonal venceu a validação. No teste final, o WAPE consolidado foi 13,
 - [Model card e explicabilidade](docs/modelo.md)
 - [Validação, comparação e monitoramento](docs/validacao.md)
 - [MLOps, reprodução e Azure](docs/mlops.md)
-- [Diferenciação da ValoraLab e do Copilot](docs/diferenciacao.md)
+- [Escopo, independência e relação com o Copilot](docs/diferenciacao.md)
 - [Desktop](evidence/desktop.png) · [Mobile](evidence/mobile.png) · [Vídeo demonstrativo](evidence/demonstracao.webm)
 
 ## English
