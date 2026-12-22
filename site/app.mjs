@@ -130,7 +130,7 @@ function showEvaluation(pack, selectedUnit) {
   const point = pack.test.filter(row => row.h === h && row.unit === selectedUnit);
   table($('metrics'), 'Teste final · ' + selectedUnit, ['Modelo', 'N', 'MAE', 'RMSE', 'WAPE', 'MASE', 'Viés'],
     point.map(r => [names[r.model], r.n, dec(r.mae), dec(r.rmse), pct(r.wape), dec(r.mase), dec(r.bias)]));
-  const interval = pack.coverage.filter(r => r.h === h && (h ? r.unit === selectedUnit : [selectedUnit, 'Choque', 'Outros meses'].includes(r.unit)));
+  const interval = pack.coverage.filter(r => r.h === h && (h ? r.unit === selectedUnit : [selectedUnit, ...(selectedUnit === 'Todas' ? Object.keys(pack.history) : []), 'Choque', 'Outros meses'].includes(r.unit)));
   table($('intervals'), 'Cobertura e largura em pedidos', ['População', 'N', 'Cob. 80%', 'Largura 80%', 'Score 80%', 'Cob. 95%', 'Largura 95%', 'Score 95%'],
     interval.map(r => [r.unit, r.n, pct(r.i80?.coverage), dec(r.i80?.width), dec(r.i80?.score),
       pct(r.i95?.coverage), dec(r.i95?.width), dec(r.i95?.score)]));
@@ -178,6 +178,16 @@ async function start() {
     const oBand = r.interval.orders[coverage];
     const costBand = r.interval.cost[coverage];
     $('overview-period').textContent = month(pack, horizon) + ' · mês final do horizonte · ' + (active ? 'simulação condicional' : 'previsão base');
+    // Coverage is historical, not a probability conditional on the scenario.
+    const observed = pack.coverage.find(row => row.unit === unit && row.h === horizon);
+    const outside = r.orders < oBand[0] || r.orders > oBand[1];
+    const nominal = coverage === 'i80' ? '80%' : '95%';
+    $('calibration').textContent = [
+      outside ? 'O ponto está fora da faixa. Os erros históricos podem deslocar os dois limites para o mesmo lado da previsão.' : '',
+      'A faixa de ' + nominal + ' vem dos quantis dos erros de calibração aplicados à demanda prevista.',
+      observed ? 'Cobertura histórica neste horizonte e recorte: ' + pct(observed[coverage].coverage) + ' em ' + observed.n + (observed.n === 1 ? ' observação. Amostra insuficiente para avaliar a faixa.' : ' observações.') : '',
+      'Teste um cenário adverso antes de assumir um compromisso de capacidade.'
+    ].filter(Boolean).join(' ');
     const cardData = [
       ['Demanda', fmt(r.orders), fmt(oBand[0]) + ' a ' + fmt(oBand[1]) + ' pedidos'],
       ['FTE requerido', dec(r.fte), dec(fteBand[0]) + ' a ' + dec(fteBand[1]) + ' FTE'],
