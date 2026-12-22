@@ -59,3 +59,36 @@ test('six-month calibration retains asymmetric quantiles and reports the correct
   assert.equal(slice.n, 6);
   assert.equal(slice.i80.coverage, 4/6);
 });
+
+import { decision, loss, replay } from '../site/app.mjs';
+
+test('asymmetric costs and empirical optimum, including small calibration windows', () => {
+  assert.equal(loss(12,10,40,10),80);
+  assert.equal(loss(8,10,40,10),20);
+  assert.equal(loss(10,10,40,10),0);
+  for (const h of [1,3,6,12]) for (const unit of ['Todas',...Object.keys(pack.history)]) {
+    const low = decision(pack,unit,h,10,40,.8);
+    const high = decision(pack,unit,h,40,10,.8);
+    assert.ok(high.plan>=low.plan && high.planLoss<=high.baseLoss+1e-6);
+    assert.equal(decision(pack,unit,h,40,10,.95).band,null);
+    assert.equal(high.rank, Math.ceil(.8*(high.n+1)));
+    assert.ok(high.band[0]<=high.point && high.band[1]>=high.point);
+    const t = replay(pack,unit,h,40,10,.8);
+    assert.equal(t.n,pack.coverage.find(v=>v.unit===unit && v.h===h).n);
+  }
+  for (const v of [0,NaN,-1,Infinity]) assert.throws(()=>decision(pack,'Todas',1,v,10,.8));
+});
+
+test('no future observations enter the decision and a worse six-month result is preserved', () => {
+  const copy = structuredClone(pack);
+  for (const series of Object.values(copy.history)) series.fill(1e8,72);
+  const args = ['Todas',6,40,10,.8,71];
+  assert.deepEqual(decision(pack,...args),decision(copy,...args));
+  const t = replay(pack,'Todas',6,40,10,.8);
+  assert.equal(t.base,60005);
+  assert.equal(Math.round(t.plan),78108);
+  assert.equal(t.hits,6);
+  const first = replay(pack,'Todas',1,40,10,.8);
+  assert.ok(first.plan<first.base);
+  assert.equal(first.n,11);
+});
