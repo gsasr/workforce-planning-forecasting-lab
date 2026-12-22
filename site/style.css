@@ -1,5 +1,5 @@
 @charset "UTF-8";
-:root{color-scheme:light;--ink:#172440;--muted:#526078;--blue:#254eaf;--navy:#111e37;--paper:#f4f6fa;--line:#dbe2ef;--violet:#6250b1;--teal:#176a59}
+:root{color-scheme:light;--ink:#10233d;--muted:#475e70;--blue:#006961;--navy:#0c2038;--paper:#f5f8fa;--line:#d5e1e5;--violet:#6250b1;--teal:#006961}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--paper);font-family:Inter,system-ui,sans-serif;line-height:1.55}
 a{color:var(--blue);text-underline-offset:.25em}
@@ -47,3 +47,20 @@ footer{padding:22px 0;background:var(--navy);color:#d6e0f6;font-size:.83rem;marg
 @media(max-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:610px){.shell{width:calc(100% - 26px)}.hero{display:block;padding-top:35px}.hero aside{margin-top:18px}.cards,.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}.header-line{gap:4px 10px}.tabs{gap:8px 13px}.card{padding:11px}}
 @media(max-width:350px){.header-line span{display:none}.filters{gap:8px}.filters select{max-width:135px}}
+
+/* Gabriel Santa Rosa | Personal portfolio */
+body { font-family:"Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+button, input, select, textarea { font-family:inherit; }
+body > header { background:#0c2038; color:#f5f8fa; border-bottom:2px solid #319187; }
+body > header a:not(.button) { color:#f5f8fa; text-underline-offset:.2em; }
+body > header a:not(.button):hover { color:#a1ebdc; }
+body > header :focus-visible { outline:3px solid #a1ebdc; outline-offset:3px; }
+body > header .gs-home { display:inline-flex; align-items:center; gap:.7rem; text-decoration:none; font-size:.95rem; font-weight:650; letter-spacing:0; line-height:1.25; }
+body > header .gs-seal { display:inline-grid; place-items:center; flex:none; width:38px; height:38px; padding:0; background:#0c2038; color:#a1ebdc; border:1px solid #319187; border-radius:8px; font-size:14px; font-weight:750; letter-spacing:.03em; }
+h1,h2 { text-wrap:balance; }
+@media(max-width:480px){body > header .gs-home{font-size:.86rem;gap:.5rem}}
+main .hero{background:linear-gradient(110deg,#0c2038,#104657);color:white;padding:clamp(1.2rem,4vw,3rem);border-radius:16px;margin-top:1.2rem}
+main .hero .eyebrow{color:#a1ebdc}
+main .hero p:last-child{color:#dfedf1}
+main .hero aside{background:#e1f7f2;color:#10233d;min-width:0;flex-shrink:0}
+@media(max-width:480px){main .hero h1{font-size:clamp(1.8rem,8vw,2.3rem)}}
