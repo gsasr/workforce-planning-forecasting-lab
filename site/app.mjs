@@ -1,4 +1,4 @@
-import { defaults, limits, forecast } from './engine.mjs';
+import { defaults, limits, forecast, runModel } from './engine.mjs';
 
 const names = { naive: 'Naive', seasonal: 'Naive sazonal', moving: 'Média móvel (3)', trend: 'Tendência (6)', ridge: 'Ridge por horizonte', boost: 'Gradient boosting' };
 const fields = { demand: 'Demanda (%)', productivity: 'Produtividade (%)', availability: 'Disponibilidade (p.p.)',
@@ -140,6 +140,105 @@ function showEvaluation(pack, selectedUnit) {
       r.windows.filter(w => w.alert).length + ' / ' + r.windows.length, r.productivity_alert ? 'Sim' : '—']));
 }
 
+// Decision experiment. Keep the published seasonal winner and calibration split frozen.
+export function decision(pack, unit, h, shortage, idle, level, origin = 83, demand = 0) {
+  if (pack.winner !== 'seasonal' || ![1,3,6,12].includes(h) || ![.8,.95].includes(level)
+      || ![shortage,idle].every(x => Number.isFinite(x) && x > 0 && x <= 10000)
+      || !Number.isInteger(origin) || origin < 71 || origin > 83) throw new RangeError('Invalid decision');
+  const units = Object.keys(pack.history);
+  const names = unit === 'Todas' ? units : [unit];
+  const terms = names.map(name => ({
+    i: units.indexOf(name), ...runModel(pack.models.seasonal, pack.history[name].slice(0,origin+1),h)
+  }));
+  const factor = 1 + Math.max(-50,Math.min(100,Number.isFinite(demand) ? demand : 0))/100;
+  const total = draw => terms.reduce((v,t) => v + Math.max(0,t.point + (draw ? draw[t.i]*t.scale : 0))*factor,0);
+  const point = total(null);
+  const values = pack.draws[h].map(total).sort((a,b) => a-b);
+  const n = values.length;
+  const q = shortage/(shortage+idle);
+  const plan = values[Math.max(0, Math.ceil(n*q)-1)];
+  const rank = Math.ceil((n+1)*level);
+  const widths = values.map(v => Math.abs(v-point)).sort((a,b) => a-b);
+  const radius = widths[rank-1];
+  const band = rank > n ? null : [Math.max(0,point-radius),point+radius];
+  const losses = capacity => values.reduce((v,x) => v + loss(x,capacity,shortage,idle),0)/n;
+  return {n,q,point,plan,band,rank,baseLoss:losses(point),planLoss:losses(plan)};
+}
+
+export function loss(actual, capacity, shortage, idle) {
+  return actual > capacity ? (actual-capacity)*shortage : (capacity-actual)*idle;
+}
+
+export function replay(pack, unit, h, shortage, idle, level) {
+  const series = unit === 'Todas' ? Object.values(pack.history) : [pack.history[unit]];
+  let n=0, hits=0, base=0, plan=0, width=0;
+  for (let origin=71; origin+h<=83; origin++) {
+    const actuals = series.map(values => values[origin+h]);
+    if (!actuals.every(Number.isFinite)) continue;
+    const actual = actuals.reduce((a,b) => a+b,0);
+    const d = decision(pack,unit,h,shortage,idle,level,origin);
+    n++;
+    base += loss(actual,d.point,shortage,idle);
+    plan += loss(actual,d.plan,shortage,idle);
+    if (!d.band) continue;
+    hits += Number(d.band[0]<=actual && actual<=d.band[1]);
+    width += d.band[1]-d.band[0];
+  }
+  return {n,hits,base: n ? base/n : null,plan: n ? plan/n : null,width: n ? width/n : null};
+}
+
+function addDecision(render) {
+  const box = make('section');
+  box.className = 'panel';
+  box.id = 'decisao';
+  box.innerHTML = `<span class="eyebrow">Economia da capacidade · Aranduva</span>
+  <h2>Quanto custa errar o volume?</h2>
+  <p>Compare o custo de deixar um pedido sem atendimento com o de reservar capacidade para um pedido que não chega. Altere as premissas em reais por pedido.</p>
+  <div class="filters"><label>Falta (R$)<input id="shortage" type="number" value="40" min="0.01" max="10000" step="0.01"></label>
+  <label>Ociosidade (R$)<input id="idle" type="number" value="10" min="0.01" max="10000" step="0.01"></label></div>
+  <p id="choice" class="notice" role="status"></p>
+  <div class="table-wrap" id="penalties"></div>
+  <p id="held" class="caption"></p>
+  <details open><summary>O intervalo resiste ao teste histórico?</summary><p id="rank"></p></details>
+  <details><summary>Premissas e limites da decisão</summary>
+  <p>Comparamos a previsão sazonal com o quantil empírico dado por falta ÷ (falta + ociosidade). Cada cenário pesa igualmente. Perda = pedidos em falta × custo de falta + capacidade ociosa × custo de ociosidade. Custos ilustrativos. A tabela varia apenas a demanda. Não inclui folha, limites físicos ou movimentação de equipes. Na visão consolidada, pressupõe capacidade compartilhada. Confira cada unidade.</p>
+  <p>Usamos vetores históricos de erros por horizonte até dezembro de 2024. A faixa alternativa usa o erro absoluto ordenado na posição arredondada para cima de (n + 1) × nível nominal. A dependência temporal e as mudanças de regime impedem prometer cobertura. Mantemos a faixa empírica original para comparação.</p>
+  <a href="https://github.com/gsasr/workforce-planning-forecasting-lab/blob/main/docs/meridian.md">Decisões de arquitetura e proposta do Meridian Studio</a></details>`;
+  $('executivo').after(box);
+  for (const id of ['shortage','idle']) $(id).addEventListener('input',render);
+}
+
+function showDecision(pack,unit,h,coverage,demand,observed) {
+  const fields = [$('shortage'),$('idle')];
+  if (fields.some(f => !f.value || !f.validity.valid)) {
+    $('choice').textContent = 'Use valores de R$ 0,01 a R$ 10.000, com até duas casas decimais.';
+    for (const id of ['penalties','held','rank']) $(id).replaceChildren();
+    return;
+  }
+  const [s,i] = fields.map(f => f.valueAsNumber);
+  const level = coverage === 'i80' ? .8 : .95;
+  const d = decision(pack,unit,h,s,i,level,83,demand);
+  const t = replay(pack,unit,h,s,i,level);
+  $('choice').textContent = unit + ' · ' + month(pack,h) + ' · Quantil de custo ' + pct(d.q)
+    + '. Capacidade de referência de ' + fmt(d.plan) + ' pedidos, contra ' + fmt(d.point)
+    + ' na previsão sazonal. Amostra de ' + d.n + ' erros por horizonte.';
+  table($('penalties'),'Perda média por mês simulado',
+    ['Critério','Pedidos','Cenários de calibração','Teste de 2025'],
+    [['Previsão pontual',fmt(d.point),money.format(d.baseLoss),t.n ? money.format(t.base) : '—'],
+     ['Custo assimétrico',fmt(d.plan),money.format(d.planLoss),t.n ? money.format(t.plan) : '—']]);
+  $('held').textContent = 'O teste reconstrói cada previsão com o histórico disponível na época, sem o ajuste de demanda. '
+    + (t.n ? 'Em ' + t.n + ' observações, a perda média ' + (t.plan>t.base ? 'subiu ' : 'caiu ')
+      + money.format(Math.abs(t.plan-t.base)) + '. ' : 'Sem observações completas. ')
+    + 'Teste exploratório com dados fictícios. Sem garantia de economia.';
+  $('rank').textContent = d.band ? 'Faixa simétrica de ' + pct(level) + ' para o cenário atual, de '
+    + fmt(d.band[0]) + ' a ' + fmt(d.band[1]) + ' pedidos. '
+    + (t.n ? 'Cobriu ' + t.hits + ' de ' + t.n + ' observações no teste. Largura média de ' + fmt(t.width)
+      + ' pedidos.' : '') + (observed ? ' Faixa original no teste com cobertura de ' + pct(observed[coverage].coverage)
+      + ' e largura média de ' + fmt(observed[coverage].width) + ' pedidos.' : '')
+    : 'Sem faixa alternativa para ' + pct(level) + '. A posição exigida é ' + d.rank
+      + ', mas há apenas ' + d.n + ' erros. A faixa original é descritiva.';
+}
+
 async function start() {
   const response = await fetch('lab.json');
   if (!response.ok) throw new Error('Model file unavailable');
@@ -162,6 +261,7 @@ async function start() {
     $('scenario-controls').append(label);
     return [key, input];
   });
+  addDecision(render);
   function render() {
     const unit = $('unit').value;
     const kind = $('model').value;
@@ -180,6 +280,7 @@ async function start() {
     $('overview-period').textContent = month(pack, horizon) + ' · mês final do horizonte · ' + (active ? 'simulação condicional' : 'previsão base');
     // Coverage is historical, not a probability conditional on the scenario.
     const observed = pack.coverage.find(row => row.unit === unit && row.h === horizon);
+    showDecision(pack,unit,horizon,coverage,state.demand,observed);
     const outside = r.orders < oBand[0] || r.orders > oBand[1];
     const nominal = coverage === 'i80' ? '80%' : '95%';
     $('calibration').textContent = [
@@ -253,6 +354,7 @@ async function start() {
   });
   $('reset').addEventListener('click', () => {
     $('case').value = '';
+    $('shortage').value = 40; $('idle').value = 10;
     for (const [key, input] of inputs) input.value = defaults[key];
     render();
   });
@@ -280,6 +382,6 @@ async function start() {
   });
 }
 
-start().catch(() => {
+if (typeof document !== "undefined") start().catch(() => {
   $('status').textContent = 'Não foi possível carregar o laboratório. Abra a aplicação por HTTPS ou pelo servidor local.';
 });
