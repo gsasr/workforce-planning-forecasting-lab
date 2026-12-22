@@ -49,3 +49,13 @@ test('Aligned residuals transform through all layers', () => {
   assert.ok(total.interval.gap.i95[0] <= total.interval.gap.i80[0]);
   assert.equal(forecast(pack, name, 'ridge', 1)[0].interval.fte.i95, null);
 });
+
+test('six-month calibration retains asymmetric quantiles and reports the correct sample', () => {
+  const last = forecast(pack, 'Todas', pack.winner, 6).at(-1);
+  const slice = pack.coverage.find(x => x.unit === 'Todas' && x.h === 6);
+  assert.equal(Math.round(last.orders), 30185);
+  assert.deepEqual(last.interval.orders.i80.map(Math.round), [30424, 39363]);
+  assert.ok(last.orders < last.interval.orders.i80[0]);
+  assert.equal(slice.n, 6);
+  assert.equal(slice.i80.coverage, 4/6);
+});
